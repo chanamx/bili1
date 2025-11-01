@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B站登录 - B站收藏夹导出工具</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+        
+        .header {
+            background-color: #00a1d6;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 18px;
+        }
+        
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .primary-btn {
+            background-color: #ff6699;
+            color: white;
+        }
+        
+        .primary-btn:hover {
+            background-color: #ff5588;
+        }
+        
+        .secondary-btn {
+            background-color: #e6e6e6;
+            color: #333;
+        }
+        
+        .secondary-btn:hover {
+            background-color: #d9d9d9;
+        }
+        
+        .webview-container {
+            width: 100%;
+            height: calc(100vh - 50px);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .webview-controls {
+            padding: 10px;
+            background-color: #f0f0f0;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .webview-controls input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        
+        .webview-controls label {
+            font-size: 14px;
+            color: #333;
+        }
+        
+        #bilibiliWebview {
+            width: 100%;
+            height: calc(100% - 50px);
+            display: block;
+            border: none;
+            outline: none;
+        }
+        
+        .message {
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 4px;
+            color: white;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .message.show {
+            opacity: 1;
+        }
+        
+        .message.success {
+            background-color: #52c41a;
+        }
+        
+        .message.error {
+            background-color: #ff4d4f;
+        }
+        
+        .message.info {
+            background-color: #1890ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>B站登录 - 收藏夹导出工具</h1>
+        <div class="header-buttons">
+            <button id="exportFavoritesBtn" class="primary-btn" disabled>导出收藏夹</button>
+            <button id="closeBtn" class="secondary-btn">关闭</button>
+        </div>
+    </div>
+    
+    <div class="webview-container">
+        <div class="webview-controls">
+            <label for="uidInput">UID:</label>
+            <input type="text" id="uidInput" placeholder="请输入B站UID">
+            <button id="gotoFavlistBtn" class="secondary-btn">前往收藏夹</button>
+            <button id="refreshBtn" class="secondary-btn">刷新页面</button>
+            <span id="loginStatus">未登录</span>
+        </div>
+        <webview id="bilibiliWebview" src="https://www.bilibili.com" style="width: 100%; height: calc(100% - 50px); display: block;" nodeintegration="false" contextIsolation="true"></webview>
+    </div>
+    
+    <div id="message" class="message"></div>
+    
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        // 获取DOM元素
+        const webview = document.getElementById('bilibiliWebview');
+        const uidInput = document.getElementById('uidInput');
+        const gotoFavlistBtn = document.getElementById('gotoFavlistBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const exportFavoritesBtn = document.getElementById('exportFavoritesBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const loginStatus = document.getElementById('loginStatus');
+        const message = document.getElementById('message');
+        
+        // 当前登录状态
+        let isLoggedIn = false;
+        let currentUid = null;
+        
+        // 显示消息
+        function showMessage(text, type = 'info') {
+            message.textContent = text;
+            message.className = `message ${type} show`;
+            setTimeout(() => {
+                message.className = 'message';
+            }, 3000);
+        }
+        
+        // 设置webview
+        function setupWebview() {
+            // 设置用户代理
+            webview.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+            
+            // 监听页面加载完成事件
+            webview.addEventListener('did-finish-load', () => {
+                console.log('页面加载完成');
+                checkLoginStatus();
+            });
+            
+            // 监听页面导航事件
+            webview.addEventListener('did-navigate', (url) => {
+                console.log('导航到:', url);
+                checkLoginStatus();
+            });
+            
+            // 监听新窗口打开事件
+            webview.addEventListener('new-window', (e) => {
+                // 在外部浏览器中打开新窗口
+                require('electron').shell.openExternal(e.url);
+            });
+            
+            // 监听DOM内容加载完成事件
+            webview.addEventListener('dom-ready', () => {
+                console.log('DOM内容加载完成');
+                // 注入CSS，确保页面正常显示
+                webview.insertCSS(`
+                    html, body {
+                        width: 100% !important;
+                        height: 100% !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        overflow-x: hidden !important;
+                    }
+                    
+                    /* 确保页面内容不会被截断 */
+                    .container, .main-container, #app, .page-container, .bili-wrapper, .bili-layout {
+                        width: 100% !important;
+                        max-width: none !important;
+                        min-width: 100% !important;
+                    }
+                    
+                    /* 确保主要内容区域填满屏幕 */
+                    .bili-header, .bili-header__bar, .header {
+                        width: 100% !important;
+                    }
+                    
+                    .bili-content, .bili-main-content, .main-content {
+                        width: 100% !important;
+                        max-width: none !important;
+                    }
+                `);
+            });
+            
+            // 监听页面加载失败事件
+            webview.addEventListener('did-fail-load', (event) => {
+                console.error('页面加载失败:', event);
+                showMessage('页面加载失败，请检查网络连接', 'error');
+            });
+        }
+        
+        // 检查登录状态
+        async function checkLoginStatus() {
+            try {
+                // 检查是否已登录
+                const result = await webview.executeJavaScript(`
+                    // 检查多种可能的登录状态指示器
+                    const loginIndicators = [
+                        '.user-con',
+                        '.user-info-face',
+                        '.avatar-wrapper',
+                        '.header-avatar-wrap',
+                        '.nav-user-info',
+                        '.user-face',
+                        '.user-info',
+                        '.header-avatar',
+                        '.user-avatar'
+                    ];
+                    
+                    // 检查是否存在登录按钮
+                    const loginButton = document.querySelector('.unlogin, .login-btn, .header-login-btn');
+                    
+                    // 检查URL是否包含登录页面
+                    const isLoginPage = window.location.href.includes('passport.bilibili.com/login');
+                    
+                    // 检查是否有登录状态指示器
+                    let hasLoginIndicator = false;
+                    for (const selector of loginIndicators) {
+                        if (document.querySelector(selector)) {
+                            hasLoginIndicator = true;
+                            break;
+                        }
+                    }
+                    
+                    // 综合判断登录状态
+                    const isLoggedIn = !isLoginPage && !loginButton && hasLoginIndicator;
+                    
+                    // 获取当前URL
+                    const currentUrl = window.location.href;
+                    
+                    // 检查是否在收藏夹页面
+                    const isFavlistPage = currentUrl.includes('/favlist');
+                    
+                    // 获取UID
+                    function getCurrentUID() {
+                        // 尝试从多个可能的位置获取UID
+                        const uidSelectors = [
+                            '.header-avatar-wrap .header-avatar-wrap--link',
+                            '.nav-user-info .name',
+                            '.user-info .uname',
+                            '.user-face a'
+                        ];
+                        
+                        for (const selector of uidSelectors) {
+                            const element = document.querySelector(selector);
+                            if (element) {
+                                const href = element.getAttribute('href') || '';
+                                const uidMatch = href.match(/space\\.bilibili\\.com\\/(\\d+)/);
+                                if (uidMatch) {
+                                    return uidMatch[1];
+                                }
+                            }
+                        }
+                        
+                        // 尝试从页面URL获取
+                        const urlMatch = window.location.href.match(/space\\.bilibili\\.com\\/(\\d+)/);
+                        if (urlMatch) {
+                            return urlMatch[1];
+                        }
+                        
+                        return null;
+                    }
+                    
+                    return {
+                        isLoggedIn,
+                        currentUrl,
+                        isFavlistPage,
+                        uid: getCurrentUID()
+                    };
+                `);
+                
+                // 更新UI状态
+                if (result.isLoggedIn) {
+                    isLoggedIn = true;
+                    loginStatus.textContent = '已登录';
+                    loginStatus.style.color = '#52c41a';
+                    exportFavoritesBtn.disabled = false;
+                    
+                    if (result.uid) {
+                        currentUid = result.uid;
+                        uidInput.value = result.uid;
+                    }
+                    
+                    if (result.isFavlistPage) {
+                        showMessage('已登录，当前在收藏夹页面', 'success');
+                    } else {
+                        showMessage('已登录，可以导出收藏夹', 'success');
+                    }
+                } else {
+                    isLoggedIn = false;
+                    loginStatus.textContent = '未登录';
+                    loginStatus.style.color = '#ff4d4f';
+                    exportFavoritesBtn.disabled = true;
+                    
+                    if (result.currentUrl.includes('passport.bilibili.com')) {
+                        showMessage('请完成登录', 'info');
+                    } else {
+                        showMessage('未登录，请先登录B站', 'info');
+                    }
+                }
+            } catch (error) {
+                console.error('检查登录状态失败:', error);
+                loginStatus.textContent = '检查失败';
+                loginStatus.style.color = '#ff4d4f';
+                exportFavoritesBtn.disabled = true;
+            }
+        }
+        
+        // 前往收藏夹页面
+        function gotoFavlistPage() {
+            const uid = uidInput.value.trim();
+            
+            if (!uid) {
+                showMessage('请先输入UID', 'error');
+                return;
+            }
+            
+            // 构建收藏夹URL
+            const favlistUrl = `https://space.bilibili.com/${uid}/favlist`;
+            
+            // 显示加载状态
+            showMessage('正在前往收藏夹页面...', 'info');
+            
+            // 导航到收藏夹页面
+            webview.loadURL(favlistUrl);
+        }
+        
+        // 刷新页面
+        function refreshPage() {
+            webview.reload();
+            showMessage('页面已刷新', 'info');
+        }
+        
+        // 打开导出窗口
+        function openExportWindow() {
+            if (!isLoggedIn) {
+                showMessage('请先登录', 'error');
+                return;
+            }
+            
+            if (!currentUid) {
+                const uid = uidInput.value.trim();
+                if (!uid) {
+                    showMessage('请输入UID', 'error');
+                    return;
+                }
+                currentUid = uid;
+            }
+            
+            // 关闭当前窗口
+            window.close();
+            
+            // 打开导出窗口
+            ipcRenderer.send('create-export-window');
+        }
+        
+        // 事件监听
+        gotoFavlistBtn.addEventListener('click', gotoFavlistPage);
+        refreshBtn.addEventListener('click', refreshPage);
+        exportFavoritesBtn.addEventListener('click', openExportWindow);
+        closeBtn.addEventListener('click', () => window.close());
+        
+        // IPC通信处理
+        ipcRenderer.on('request-login-status', () => {
+            // 发送当前登录状态
+            ipcRenderer.send('send-login-status', {
+                isLoggedIn,
+                uid: currentUid
+            });
+        });
+        
+        // 初始化
+        setupWebview();
+    </script>
+</body>
+</html>

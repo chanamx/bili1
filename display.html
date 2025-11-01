@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>B站收藏夹查看器</title>
+  <link rel="stylesheet" href="css/display.css">
+</head>
+<body>
+  <div class="header">
+    <h1>B站收藏夹查看器</h1>
+    <div class="header-actions">
+      <button id="themeToggle">🌙 切换主题</button>
+      <button id="closeBtn">关闭</button>
+    </div>
+  </div>
+
+  <div class="upload-area" id="uploadArea">
+    <div class="upload-content">
+      <div class="upload-icon">📁</div>
+      <h2>拖放JSON文件到这里</h2>
+      <p>或点击选择文件</p>
+      <input type="file" id="fileInput" accept=".json" multiple>
+      <button class="upload-button">选择文件</button>
+    </div>
+  </div>
+
+  <div class="content" id="content" style="display: none;">
+    <div class="favorites-list">
+      <div class="favorites-section">
+        <h3>自建收藏夹</h3>
+        <div id="favoriteFolders"></div>
+      </div>
+      <div class="favorites-section">
+        <h3>订阅合集</h3>
+        <div id="collectionFolders"></div>
+      </div>
+    </div>
+
+    <div class="video-list">
+      <div class="list-controls">
+        <h2 id="currentFolder">选择一个文件夹查看视频</h2>
+        <div class="controls">
+          <input type="text" id="searchInput" placeholder="搜索视频...">
+          <select id="sortSelect">
+            <option value="default">默认排序</option>
+            <option value="title">标题排序</option>
+            <option value="play">播放量排序</option>
+            <option value="danmaku">弹幕数排序</option>
+            <option value="pubdate">发布时间排序</option>
+          </select>
+        </div>
+      </div>
+      <div class="video-grid" id="videoGrid">
+        <!-- 视频列表将在这里动态生成 -->
+      </div>
+      <div class="pagination" id="pagination">
+        <!-- 分页控件将在这里动态生成 -->
+      </div>
+    </div>
+  </div>
+
+  <script src="js/display.js"></script>
+</body>
+</html>

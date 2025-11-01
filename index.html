@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>B站收藏夹导出工具 - 桌面版</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>B站收藏夹导出工具</h1>
+      <p>桌面版 - 导出并管理您的B站收藏夹</p>
+    </header>
+    
+    <main>
+      <div class="card">
+        <h2>快速开始</h2>
+        <p>使用本工具，您可以轻松导出和管理B站收藏夹内容。</p>
+        <div class="actions">
+          <button id="exportBtn" class="primary-btn">导出收藏夹</button>
+          <button id="viewBtn" class="secondary-btn">查看收藏夹</button>
+        </div>
+      </div>
+      
+      <div class="card">
+        <h2>功能特点</h2>
+        <ul>
+          <li>导出收藏夹和订阅合集中的视频信息</li>
+          <li>支持从Biliplus获取失效视频信息</li>
+          <li>支持亮色/暗色主题切换</li>
+          <li>支持视频标题和UP主搜索</li>
+          <li>多种排序方式(收藏时间/发布时间/标题)</li>
+          <li>分页浏览大量视频信息</li>
+          <li>支持将大型收藏夹数据分割为多个文件</li>
+          <li>支持合并多个导出文件</li>
+        </ul>
+      </div>
+      
+      <div class="card">
+        <h2>使用说明</h2>
+        <ol>
+          <li>点击"导出收藏夹"按钮，输入您的B站UID</li>
+          <li>选择要导出的收藏夹和合集</li>
+          <li>配置导出设置（请求间隔、是否处理失效视频等）</li>
+          <li>等待导出完成，选择保存位置</li>
+          <li>使用"查看收藏夹"功能浏览导出的数据</li>
+          <li>如需处理大型收藏夹，可使用"分割导出文件"功能</li>
+        </ol>
+      </div>
+      
+      <div class="card">
+        <h2>工具箱</h2>
+        <div class="tool-actions">
+          <button id="splitBtn" class="tool-btn">分割导出文件</button>
+          <button id="mergeBtn" class="tool-btn">合并导出文件</button>
+        </div>
+      </div>
+    </main>
+    
+    <footer>
+      <p>基于Electron构建 | 版本 1.0.0</p>
+    </footer>
+  </div>
+  
+  <script>
+    const { ipcRenderer } = require('electron');
+    
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      ipcRenderer.send('create-export-window');
+    });
+    
+    document.getElementById('viewBtn').addEventListener('click', () => {
+      ipcRenderer.send('create-display-window');
+    });
+    
+    document.getElementById('splitBtn').addEventListener('click', () => {
+      ipcRenderer.send('create-split-window');
+    });
+    
+    document.getElementById('mergeBtn').addEventListener('click', () => {
+      ipcRenderer.send('create-merge-window');
+    });
+  </script>
+</body>
+</html>

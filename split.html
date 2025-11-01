@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>B站收藏夹分割工具</title>
+  <link rel="stylesheet" href="css/split.css">
+</head>
+<body>
+  <div class="header">
+    <h1>B站收藏夹分割工具</h1>
+    <button id="closeBtn">关闭</button>
+  </div>
+
+  <div class="container">
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-content">
+        <div class="upload-icon">📁</div>
+        <h2>拖放JSON文件到这里</h2>
+        <p>或点击选择文件</p>
+        <input type="file" id="fileInput" accept=".json">
+        <button class="upload-button">选择文件</button>
+      </div>
+    </div>
+
+    <div class="split-settings" id="splitSettings" style="display: none;">
+      <h2>分割设置</h2>
+      
+      <div class="setting-group">
+        <h3>分割方式</h3>
+        <div class="radio-group">
+          <label>
+            <input type="radio" name="splitType" value="byCount" checked>
+            按数量分割
+          </label>
+          <label>
+            <input type="radio" name="splitType" value="bySize">
+            按文件大小分割
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-group" id="countSetting">
+        <h3>分割数量</h3>
+        <div class="input-group">
+          <input type="number" id="splitCount" min="2" max="100" value="2">
+          <span>份</span>
+        </div>
+      </div>
+
+      <div class="setting-group" id="sizeSetting" style="display: none;">
+        <h3>最大文件大小</h3>
+        <div class="input-group">
+          <input type="number" id="maxSize" min="1" max="100" value="10">
+          <select id="sizeUnit">
+            <option value="MB">MB</option>
+            <option value="KB">KB</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>分割目标</h3>
+        <div class="checkbox-group">
+          <label>
+            <input type="checkbox" id="splitFavorites" checked>
+            分割收藏夹
+          </label>
+          <label>
+            <input type="checkbox" id="splitCollections" checked>
+            分割合集
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>输出设置</h3>
+        <div class="input-group">
+          <label for="outputPrefix">文件名前缀:</label>
+          <input type="text" id="outputPrefix" placeholder="bilibili_favorites">
+        </div>
+      </div>
+
+      <button id="startSplit" class="split-button">开始分割</button>
+    </div>
+
+    <div class="split-progress" id="splitProgress" style="display: none;">
+      <h2>分割进度</h2>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-inner" id="progressInner"></div>
+        </div>
+        <div class="progress-text" id="progressText">准备中...</div>
+      </div>
+      <div class="progress-details" id="progressDetails"></div>
+    </div>
+  </div>
+
+  <script src="js/split.js"></script>
+</body>
+</html>

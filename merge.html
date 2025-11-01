@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>B站收藏夹合并工具</title>
+  <link rel="stylesheet" href="css/merge.css">
+</head>
+<body>
+  <div class="header">
+    <h1>B站收藏夹合并工具</h1>
+    <button id="closeBtn">关闭</button>
+  </div>
+
+  <div class="container">
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-content">
+        <div class="upload-icon">📁</div>
+        <h2>拖放多个JSON文件到这里</h2>
+        <p>或点击选择多个文件</p>
+        <input type="file" id="fileInput" accept=".json" multiple>
+        <button class="upload-button">选择文件</button>
+      </div>
+    </div>
+
+    <div class="file-list" id="fileList" style="display: none;">
+      <h2>文件列表</h2>
+      <div class="files" id="files"></div>
+      <div class="file-actions">
+        <button id="clearFiles">清空列表</button>
+        <button id="addMoreFiles">添加更多文件</button>
+      </div>
+    </div>
+
+    <div class="merge-settings" id="mergeSettings" style="display: none;">
+      <h2>合并设置</h2>
+      
+      <div class="setting-group">
+        <h3>合并选项</h3>
+        <div class="checkbox-group">
+          <label>
+            <input type="checkbox" id="mergeFavorites" checked>
+            合并收藏夹
+          </label>
+          <label>
+            <input type="checkbox" id="mergeCollections" checked>
+            合并合集
+          </label>
+          <label>
+            <input type="checkbox" id="removeDuplicates" checked>
+            去除重复项
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h3>输出设置</h3>
+        <div class="input-group">
+          <label for="outputPrefix">文件名前缀:</label>
+          <input type="text" id="outputPrefix" placeholder="bilibili_favorites_merged">
+        </div>
+      </div>
+
+      <button id="startMerge" class="merge-button">开始合并</button>
+    </div>
+
+    <div class="merge-progress" id="mergeProgress" style="display: none;">
+      <h2>合并进度</h2>
+      <div class="progress-container">
+        <div class="progress-bar">
+          <div class="progress-inner" id="progressInner"></div>
+        </div>
+        <div class="progress-text" id="progressText">准备中...</div>
+      </div>
+      <div class="progress-details" id="progressDetails"></div>
+    </div>
+  </div>
+
+  <script src="js/merge.js"></script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>导出收藏夹 - B站收藏夹导出工具</title>
+  <link rel="stylesheet" href="css/export.css">
+  <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f5f5f5;
+      }
+      
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+      
+      .section {
+        margin-bottom: 20px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+      
+      .btn {
+        padding: 8px 16px;
+        margin: 5px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      
+      .btn-primary {
+        background-color: #007bff;
+        color: white;
+      }
+      
+      .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+      }
+      
+      .btn:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+      }
+      
+      .btn.active {
+        background-color: #28a745;
+        color: white;
+      }
+      
+      .status {
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 4px;
+      }
+      
+      .status.info {
+        background-color: #d1ecf1;
+        border: 1px solid #bee5eb;
+        color: #0c5460;
+      }
+      
+      .status.error {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+      }
+      
+      .status.success {
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+      }
+      
+      .favorites-container {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        padding: 10px;
+        border-radius: 4px;
+      }
+      
+      .favorite-item {
+        display: flex;
+        align-items: center;
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+      }
+      
+      .favorite-item:last-child {
+        border-bottom: none;
+      }
+      
+      .favorite-item input {
+        margin-right: 10px;
+      }
+      
+      .progress {
+        width: 100%;
+        height: 20px;
+        background-color: #f0f0f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      
+      .progress-bar {
+        height: 100%;
+        background-color: #007bff;
+        transition: width 0.3s;
+      }
+      
+      /* 当前页面预览样式 */
+      .current-page-preview {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+      
+      .preview-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+      
+      .preview-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+      }
+      
+      .preview-label {
+        font-weight: bold;
+        color: #495057;
+      }
+      
+      .preview-value {
+        color: #6c757d;
+      }
+      
+      .preview-videos {
+        margin-top: 15px;
+      }
+      
+      .video-list {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0;
+      }
+      
+      .video-item {
+        padding: 8px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .video-item:last-child {
+        border-bottom: none;
+      }
+      
+      .video-title {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      
+      .video-author {
+        color: #6c757d;
+        font-size: 0.9em;
+        margin-left: 10px;
+      }
+      
+      .more-videos {
+        text-align: center;
+        color: #6c757d;
+        font-style: italic;
+        margin-top: 10px;
+      }
+      
+      .preview-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+      }
+      
+      .preview-actions .btn {
+        flex: 1;
+      }
+    </style>
+</head>
+<body>
+  <div class="export-container">
+    <header>
+      <h1>导出收藏夹</h1>
+      <div id="loginStatusBar" class="login-status-bar">
+        <div class="login-status-info">
+          <span id="loginStatusText" class="status-text">未登录</span>
+          <span id="loginStatusDetail" class="status-detail">请选择登录方式</span>
+          <span id="favoritesInfo" class="favorites-info" style="display: none;"></span>
+        </div>
+        <button id="quickLoginBtn" class="secondary-btn">快速登录</button>
+      </div>
+    </header>
+    
+    <main>
+      <div class="section">
+        <h2>登录方式</h2>
+        <div class="login-methods">
+          <div class="login-method" id="webviewMethod">
+            <h3>通过B站登录获取</h3>
+            <div class="form-group">
+              <div class="tip">请点击下方按钮打开B站登录页面，登录后会自动获取您的收藏夹信息</div>
+            </div>
+            <button id="openBilibiliBtn" class="primary-btn">打开B站登录页面</button>
+            <div id="webviewContainer" style="display: none;">
+              <div class="webview-controls">
+                <button id="fetchFavoritesBtn" class="primary-btn" disabled>获取收藏夹</button>
+                <button id="closeWebviewBtn" class="secondary-btn">关闭</button>
+              </div>
+              <webview id="bilibiliWebview" src="https://www.bilibili.com" style="width: 100%; height: 90vh; display: none;" nodeintegration="false" contextIsolation="true"></webview>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="section">
+        <h2>导出设置</h2>
+        <div class="settings-content">
+          <div class="setting-item">
+            <label class="setting-label">
+              <span class="label-text">请求间隔时间</span>
+              <div class="input-wrapper">
+                <input type="number" id="requestInterval" value="2" min="0.1" max="10" step="0.1">
+                <span class="unit">秒</span>
+              </div>
+            </label>
+            <div class="tip">间隔时间越长越不容易被限制</div>
+          </div>
+          <div class="setting-item">
+            <label class="setting-label">
+              <input type="checkbox" id="processInvalidVideo" checked>
+              <span class="label-text">处理失效视频</span>
+            </label>
+            <div class="tip">尝试从其他来源获取失效视频的信息，会大幅度降低导出速度</div>
+          </div>
+          <div class="setting-item">
+            <label class="setting-label">
+              <input type="checkbox" id="splitLargeFiles">
+              <span class="label-text">分割大型收藏夹</span>
+            </label>
+            <div class="tip">将收藏夹数据分割为多个文件，避免单个文件过大</div>
+          </div>
+          <div class="setting-item" id="splitCountItem" style="display: none;">
+            <label class="setting-label">
+              <span class="label-text">分割数量</span>
+              <div class="input-wrapper">
+                <input type="number" id="splitCount" value="5" min="2" max="50">
+                <span class="unit">个文件</span>
+              </div>
+            </label>
+            <div class="tip">将收藏夹平均分割为指定数量的文件</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 当前页面数据预览 -->
+      <div class="section" id="currentPagePreview" style="display: none;">
+        <h2>当前页面数据预览</h2>
+        <div id="currentPagePreviewContent" class="current-page-preview">
+          <!-- 动态内容将由JavaScript填充 -->
+        </div>
+      </div>
+      
+      <div class="section">
+        <h2>导出内容</h2>
+        <div id="favoriteFolders" class="checkbox-list">
+          <div class="loading">请先输入UID并加载收藏夹列表</div>
+        </div>
+      </div>
+      
+      <div class="dialog-buttons">
+        <button id="startExport" class="primary-btn" disabled>开始导出</button>
+        <button id="abortExport" class="secondary-btn" style="display: none;">停止导出</button>
+        <button id="closeBtn" class="secondary-btn">关闭</button>
+      </div>
+      
+      <div id="exportProgress" class="progress-container"></div>
+    </main>
+  </div>
+  
+  <script src="js/export.js"></script>
+</body>
+</html>
